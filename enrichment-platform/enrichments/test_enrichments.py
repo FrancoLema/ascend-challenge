@@ -3,6 +3,7 @@ from decimal import Decimal
 from uuid import uuid4
 
 import pytest
+from django.contrib import admin
 from django.contrib.auth import get_user_model
 from django.db import IntegrityError, transaction
 from django.db.models.deletion import ProtectedError
@@ -11,6 +12,7 @@ from django.db import connection
 from django.urls import reverse
 
 from flights.models import Flight
+from .admin import EnrichmentAdmin
 from .models import Enrichment
 
 
@@ -26,6 +28,7 @@ def flight(db):
 @pytest.mark.django_db
 def test_multiple_enrichments_and_protected_flight(flight):
     first = Enrichment.objects.create(flight=flight)
+
     second = Enrichment.objects.create(
         flight=flight,
         status="completed",
@@ -34,10 +37,17 @@ def test_multiple_enrichments_and_protected_flight(flight):
         observed_at=datetime(2026, 1, 2, tzinfo=timezone.utc),
     )
     second.refresh_from_db()
+
     assert first.id != second.id
     assert first.price is None
     assert second.price == Decimal("2500.50")
     assert flight.enrichments.count() == 2
+
+
+@pytest.mark.django_db
+def test_flight_with_enrichment_is_protected(flight):
+    Enrichment.objects.create(flight=flight)
+
     with pytest.raises(ProtectedError):
         flight.delete()
 
@@ -71,46 +81,41 @@ def test_admin_read_only_and_search(client, flight):
     user = get_user_model().objects.create_superuser(username="staff", password="test")
     client.force_login(user)
     detail = reverse("admin:enrichments_enrichment_change", args=[enrichment.pk])
-    assert client.get(detail).status_code == 200
-    assert client.post(detail, {}).status_code == 403
-    assert client.get(reverse("admin:enrichments_enrichment_add")).status_code == 403
-    assert (
-        client.post(
-            reverse("admin:enrichments_enrichment_delete", args=[enrichment.pk]), {}
-        ).status_code
-        == 403
-    )
     url = reverse("admin:enrichments_enrichment_changelist")
-    assert (
-        str(enrichment.id).encode()
-        in client.get(url, {"q": flight.upstream_id}).content
+
+    detail_response = client.get(detail)
+    change_response = client.post(detail, {})
+    add_response = client.get(reverse("admin:enrichments_enrichment_add"))
+    delete_response = client.post(
+        reverse("admin:enrichments_enrichment_delete", args=[enrichment.pk]), {}
     )
-    assert (
-        str(enrichment.id).encode()
-        in client.get(url, {"q": str(enrichment.id)}).content
-    )
-    assert (
-        str(enrichment.id).encode() not in client.get(url, {"q": str(uuid4())}).content
-    )
+    by_flight = client.get(url, {"q": flight.upstream_id})
+    by_id = client.get(url, {"q": str(enrichment.id)})
+    missing = client.get(url, {"q": str(uuid4())})
+
+    assert detail_response.status_code == 200
+    assert change_response.status_code == 403
+    assert add_response.status_code == 403
+    assert delete_response.status_code == 403
+    assert str(enrichment.id).encode() in by_flight.content
+    assert str(enrichment.id).encode() in by_id.content
+    assert str(enrichment.id).encode() not in missing.content
 
 
 @pytest.mark.django_db
 def test_admin_queryset_fetches_flight_in_one_query(rf, flight):
-    from django.contrib import admin
-    from .admin import EnrichmentAdmin
-
     Enrichment.objects.create(flight=flight)
     Enrichment.objects.create(flight=flight)
     model_admin = EnrichmentAdmin(Enrichment, admin.site)
     request = rf.get("/")
+
     with CaptureQueriesContext(connection) as queries:
         records = list(
             model_admin.get_queryset(request).select_related(
                 *model_admin.list_select_related
             )
         )
-        assert [record.flight.upstream_id for record in records] == [
-            "offer-1",
-            "offer-1",
-        ]
+        flight_ids = [record.flight.upstream_id for record in records]
+
+    assert flight_ids == ["offer-1", "offer-1"]
     assert len(queries) == 1

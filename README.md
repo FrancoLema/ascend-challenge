@@ -31,13 +31,16 @@ The Django admin is available at `http://127.0.0.1:8000/admin/`. The project rea
 
 The FastAPI health endpoint is at `http://127.0.0.1:8001/health`, and its interactive documentation is at `http://127.0.0.1:8001/docs`.
 
+The internal Django API is under `/api/v1/internal/enrichments/`. Set `INTERNAL_SERVICE_TOKEN` in `enrichment-platform/.env` and send it as a Bearer token; add this setting manually if the file was created before it appeared in `.env.example`. The example token is for local development only. The internal API is intended for trusted services.
+
 ## Tests
 
 ```bash
 cd enrichment-platform
 poetry install
 poetry run python manage.py check
-poetry run pytest
+cd ..
+make test
 ```
 
 Run the FastAPI tests in its own environment:
@@ -54,7 +57,7 @@ The current admin redirect test does not require database access. Tests using th
 
 ## Known limitations
 
-The internal API, lifecycle transition enforcement and asynchronous enrichment service are future work. Enrichments reference the latest flight data, which can change after submission. Flight itinerary consistency and the presence of at least one leg must be enforced by the future ingestion flow. Layover values are limited to 14 integer digits and 6 decimal places; retail prices are limited to 18 integer digits and 2 decimal places. The public contract currently specifies no such limits.
+The asynchronous enrichment service is future work. Enrichments reference the latest flight data, which can change after submission. Layover values are limited to 14 integer digits and 6 decimal places; retail prices are limited to 18 integer digits and 2 decimal places. The public contract currently specifies no such limits.
 
 ## Divergence notes
 

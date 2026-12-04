@@ -14,6 +14,7 @@
 ## 2. Code Standards
 
 - Follow PEP 8 conventions.
+- Place imports at the beginning of each file, not inside functions or methods.
 - Use descriptive and meaningful names for variables, functions, classes, and modules.
 - Avoid unnecessary comments. Code should be self-explanatory whenever possible.
 - Use docstrings when the purpose, behavior, or constraints of a component are not immediately evident.
@@ -55,3 +56,8 @@
 - Avoid overly specific or unnecessarily complex type definitions.
 - Do not annotate local variables when their types are already evident.
 - Introduce type aliases only when they improve clarity.
+
+## 5. Tests
+
+- Structure every test using Arrange, Act, Assert (AAA).
+- AAA section comments are not required; the test itself must follow the structure.

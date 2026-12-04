@@ -1,4 +1,4 @@
-.PHONY: up migrate down format
+.PHONY: up migrate down format test
 
 up:
 	docker compose -f infra/docker-compose.yaml up -d --build
@@ -15,6 +15,9 @@ migrate:
 
 format:
 	cd enrichment-platform && poetry run black ..
+
+test:
+	cd enrichment-platform && poetry run pytest
 
 down:
 	docker compose -f infra/docker-compose.yaml down -v
