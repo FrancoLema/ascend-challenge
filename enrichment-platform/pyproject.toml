@@ -1,0 +1,23 @@
+[project]
+name = "enrichment-platform"
+version = "0.1.0"
+description = "Django core application for flight enrichment"
+requires-python = ">=3.14,<4.0"
+dependencies = [
+    "Django>=5.2,<6.1",
+    "djangorestframework>=3.16,<4.0",
+    "psycopg[binary]>=3.2,<4.0",
+    "python-dotenv>=1.0,<2.0",
+]
+
+[tool.poetry]
+package-mode = false
+
+[tool.poetry.group.dev.dependencies]
+black = ">=25,<27"
+pytest = ">=8.3,<10.0"
+pytest-django = ">=4.10,<5.0"
+
+[tool.pytest.ini_options]
+DJANGO_SETTINGS_MODULE = "enrichment_platform.settings"
+python_files = ["test_*.py", "*_test.py"]

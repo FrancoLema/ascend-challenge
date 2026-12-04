@@ -1,0 +1,54 @@
+# Ascend Flight Data Enrichment
+
+The Enrichment Platform is the Django application that will own flight and enrichment data. This initial stage provides the Django project and PostgreSQL configuration; flight models and the enrichment flow are not implemented yet.
+
+## Prerequisites
+
+- Python 3.14 and Poetry 2.x
+- Docker and Docker Compose
+
+## Local setup
+
+From the repository root, create the local configuration and start PostgreSQL:
+
+```bash
+cp enrichment-platform/.env.example enrichment-platform/.env
+make up
+```
+
+The database credentials in `.env.example` are for local development only. Change `DJANGO_SECRET_KEY` and credentials for any other environment. PostgreSQL data is stored in the Compose volume `postgres_data`; changing initialization credentials in `.env` after the volume is initialized does not update the existing database user or password.
+
+`make up` applies Django's migrations and creates the local development superuser `admin` with password `admin` if it does not already exist. An existing `admin` account is left unchanged. These credentials are only for local development.
+
+To apply migrations separately:
+
+```bash
+docker compose -f infra/docker-compose.yaml exec enrichment-platform python manage.py migrate
+```
+
+The Django admin is available at `http://127.0.0.1:8000/admin/`. The project reads `.env` from the application directory when running locally; environment variables already set in the process take precedence. Compose passes those settings to the containers and configures the database host as `postgres`.
+
+## Tests
+
+```bash
+cd enrichment-platform
+poetry install
+poetry run python manage.py check
+poetry run pytest
+```
+
+Format all Python files in the repository with `make format` after installing the development dependencies.
+
+The current admin redirect test does not require database access. Tests using the Django database will require a running PostgreSQL instance and permission for the configured user to create a test database.
+
+## Known limitations
+
+The domain models, internal API, and asynchronous enrichment service are future work. The first implementation stage has not yet been validated against a running PostgreSQL instance in this environment.
+
+## Divergence notes
+
+This stage initializes the Django application before implementing the schema described in the design. The application is named Enrichment Platform; the enrichment service and Redis remain deferred to later stages.
+
+## AI usage notes
+
+The application scaffold and configuration were developed with Codex under a user-approved plan. Review and validation of the resulting code, including any changes made after generation, must be completed and documented before final submission.

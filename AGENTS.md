@@ -76,7 +76,7 @@ Docker Compose must provide a reproducible local development environment from th
 
 The runtime services are:
 
-- `django`
+- `enrichment-platform`
 - `enrichment-api`
 - `enrichment-worker`
 - `postgres`
