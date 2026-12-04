@@ -13,6 +13,8 @@ RUN poetry install --only main --no-interaction --no-ansi
 
 COPY manage.py ./
 COPY enrichment_platform ./enrichment_platform
+COPY flights ./flights
+COPY enrichments ./enrichments
 
 EXPOSE 8000
 CMD ["python", "manage.py", "runserver", "0.0.0.0:8000"]

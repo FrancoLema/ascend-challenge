@@ -1,6 +1,6 @@
 # Ascend Flight Data Enrichment
 
-The Enrichment Platform is the Django application that will own flight and enrichment data. This initial stage provides the Django project and PostgreSQL configuration; flight models and the enrichment flow are not implemented yet.
+The Enrichment Platform is the Django application that owns flight and enrichment data. Flight itineraries, ordered legs and enrichment records are stored in PostgreSQL and are available read-only in Django Admin; the enrichment flow is not implemented yet.
 
 ## Prerequisites
 
@@ -43,7 +43,7 @@ The current admin redirect test does not require database access. Tests using th
 
 ## Known limitations
 
-The domain models, internal API, and asynchronous enrichment service are future work. The first implementation stage has not yet been validated against a running PostgreSQL instance in this environment.
+The internal API, lifecycle transition enforcement and asynchronous enrichment service are future work. Enrichments reference the latest flight data, which can change after submission. Flight itinerary consistency and the presence of at least one leg must be enforced by the future ingestion flow. Layover values are limited to 14 integer digits and 6 decimal places; retail prices are limited to 18 integer digits and 2 decimal places. The public contract currently specifies no such limits.
 
 ## Divergence notes
 
