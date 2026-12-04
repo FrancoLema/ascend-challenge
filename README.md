@@ -1,6 +1,6 @@
 # Ascend Flight Data Enrichment
 
-The Enrichment Platform is the Django application that owns flight and enrichment data. Flight itineraries, ordered legs and enrichment records are stored in PostgreSQL and are available read-only in Django Admin; the enrichment flow is not implemented yet.
+The Enrichment Platform is the Django application that owns flight and enrichment data. Flight itineraries, ordered legs and enrichment records are stored in PostgreSQL and are available read-only in Django Admin. The independent FastAPI application currently provides a health endpoint; the enrichment flow is not implemented yet.
 
 ## Prerequisites
 
@@ -13,6 +13,7 @@ From the repository root, create the local configuration and start PostgreSQL:
 
 ```bash
 cp enrichment-platform/.env.example enrichment-platform/.env
+cp enrichment-external/.env.example enrichment-external/.env
 make up
 ```
 
@@ -28,12 +29,22 @@ docker compose -f infra/docker-compose.yaml exec enrichment-platform python mana
 
 The Django admin is available at `http://127.0.0.1:8000/admin/`. The project reads `.env` from the application directory when running locally; environment variables already set in the process take precedence. Compose passes those settings to the containers and configures the database host as `postgres`.
 
+The FastAPI health endpoint is at `http://127.0.0.1:8001/health`, and its interactive documentation is at `http://127.0.0.1:8001/docs`.
+
 ## Tests
 
 ```bash
 cd enrichment-platform
 poetry install
 poetry run python manage.py check
+poetry run pytest
+```
+
+Run the FastAPI tests in its own environment:
+
+```bash
+cd enrichment-external
+poetry install
 poetry run pytest
 ```
 
@@ -47,7 +58,7 @@ The internal API, lifecycle transition enforcement and asynchronous enrichment s
 
 ## Divergence notes
 
-This stage initializes the Django application before implementing the schema described in the design. The application is named Enrichment Platform; the enrichment service and Redis remain deferred to later stages.
+The application is named Enrichment Platform. The FastAPI service is initialized, while its enrichment flow, worker and Redis remain deferred to later stages.
 
 ## AI usage notes
 

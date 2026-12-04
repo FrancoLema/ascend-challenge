@@ -1,4 +1,14 @@
 services:
+  enrichment-api:
+    build:
+      context: ../enrichment-external
+    env_file:
+      - ../enrichment-external/.env
+    ports:
+      - "127.0.0.1:8001:8000"
+    networks:
+      - app
+
   enrichment-platform:
     build:
       context: ../enrichment-platform
