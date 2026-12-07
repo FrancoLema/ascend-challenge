@@ -4,6 +4,8 @@ services:
       context: ../enrichment-external
     env_file:
       - ../enrichment-external/.env
+    environment:
+      DJANGO_BASE_URL: http://enrichment-platform:8000
     ports:
       - "127.0.0.1:8001:8000"
     networks:
@@ -17,6 +19,7 @@ services:
     environment:
       POSTGRES_HOST: postgres
       POSTGRES_PORT: "5432"
+      DJANGO_ALLOWED_HOSTS: localhost,127.0.0.1,enrichment-platform
     ports:
       - "127.0.0.1:8000:8000"
     networks:
