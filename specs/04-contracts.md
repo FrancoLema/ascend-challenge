@@ -54,3 +54,378 @@ These operations are for the enrichment application only. Django validates input
 - `PATCH /api/v1/internal/enrichments/{id}/`: body `{"status":"...", "attempt_count":0, "result":null, "error":null}`. All four properties are required. `result` has the public result shape and is required only for `completed`; `error` has the public error shape and is required for `not_found` and `failed`. Use null otherwise. `attempt_count` is a nonnegative integer and cannot decrease. Django assigns lifecycle timestamps server-side and validates the transitions in `05-enrichment-flow.md`. It returns the current public status representation. For an identical terminal outcome, return 200 without changing timestamps; reject conflicting updates with 409. A retry of a nonterminal update to the already-current state with the same attempt count is also harmless.
 
 The task publisher attempts a `failed` update with `queue_unavailable` on known publication failure. A lost response or a failed status update can leave a pending execution; there is no atomic database/broker transaction or automatic reconciliation.
+
+
+### SerAPI google_flights response
+
+This is example response from https://serpapi.com/search.json at the date, with the parameters for search flights, with the paremeter selected_flight_json as:
+
+"
+
+  {
+      "outbound": [
+          {
+              "flight_number": "MS986",
+              "departure_id": "JFK",
+              "arrival_id": "CAI",
+              "date": "2027-03-12"
+          },
+          {
+              "flight_number": "MS747",
+              "departure_id": "CAI",
+              "arrival_id": "ATH",
+              "date": "2027-03-13"
+          }
+      ]
+  }
+
+"
+
+This format MUST me followed in the features regarding serapi request or response.
+
+{
+  "search_metadata": {
+    "id": "000000000000000000000001",
+    "status": "Success",
+    "json_endpoint": "https://example.invalid/searches/mock-search-token/000000000000000000000001.json",
+    "markdown_endpoint": "https://example.invalid/searches/mock-search-token/000000000000000000000001.md",
+    "created_at": "2026-12-07 18:29:32 UTC",
+    "processed_at": "2026-12-07 18:29:32 UTC",
+    "google_flights_url": "https://example.invalid/travel/flights?hl=en&gl=us&curr=USD&tfs=mock-flight-token&tfu=mock-selection-token",
+    "raw_html_file": "https://example.invalid/searches/mock-search-token/000000000000000000000001.html",
+    "prettify_html_file": "https://example.invalid/searches/mock-search-token/000000000000000000000001.prettify",
+    "total_time_taken": 11.89
+  },
+  "search_parameters": {
+    "engine": "google_flights",
+    "hl": "en",
+    "gl": "us",
+    "type": "2",
+    "travel_class": 3,
+    "adults": 1,
+    "currency": "USD",
+    "selected_flights_json": "{\n    \"outbound\": [\n        {\n            \"flight_number\": \"MS986\",\n            \"departure_id\": \"JFK\",\n            \"arrival_id\": \"CAI\",\n            \"date\": \"2027-03-12\"\n        },\n        {\n            \"flight_number\": \"MS747\",\n            \"departure_id\": \"CAI\",\n            \"arrival_id\": \"ATH\",\n            \"date\": \"2027-03-13\"\n        }\n    ]\n}"
+  },
+  "selected_flights": [
+    {
+      "flights": [
+        {
+          "departure_airport": {
+            "name": "John F. Kennedy International Airport",
+            "id": "JFK",
+            "time": "2027-03-12 12:45"
+          },
+          "arrival_airport": {
+            "name": "Cairo International Airport",
+            "id": "CAI",
+            "time": "2027-03-13 06:05"
+          },
+          "duration": 620,
+          "airplane": "Airbus A350",
+          "airline": "EgyptAir",
+          "airline_logo": "https://www.gstatic.com/flights/airline_logos/70px/MS.png",
+          "travel_class": "Business Class",
+          "flight_number": "MS 986",
+          "extensions": [
+            "Lie flat seat",
+            "Wi-Fi for a fee",
+            "In-seat power & USB outlets",
+            "On-demand video",
+            "Carbon emissions estimate: 2447 kg"
+          ],
+          "overnight": true
+        },
+        {
+          "departure_airport": {
+            "name": "Cairo International Airport",
+            "id": "CAI",
+            "time": "2027-03-13 10:05"
+          },
+          "arrival_airport": {
+            "name": "Athens International Airport \"Eleftherios Venizelos\"",
+            "id": "ATH",
+            "time": "2027-03-13 12:15"
+          },
+          "duration": 130,
+          "airplane": "Airbus A320neo",
+          "airline": "EgyptAir",
+          "airline_logo": "https://www.gstatic.com/flights/airline_logos/70px/MS.png",
+          "travel_class": "Business Class",
+          "flight_number": "MS 747",
+          "extensions": [
+            "Extra reclining seat",
+            "Wi-Fi for a fee",
+            "In-seat power & USB outlets",
+            "On-demand video",
+            "Carbon emissions estimate: 161 kg"
+          ],
+          "often_delayed_by_over_30_min": true
+        }
+      ],
+      "layovers": [
+        {
+          "duration": 240,
+          "name": "Cairo International Airport",
+          "id": "CAI"
+        }
+      ],
+      "total_duration": 990,
+      "carbon_emissions": {
+        "this_flight": 2608000,
+        "typical_for_this_route": 1894000,
+        "difference_percent": 38
+      },
+      "type": "One way",
+      "airline_logo": "https://www.gstatic.com/flights/airline_logos/70px/MS.png",
+      "booking_token": "bW9jay1ib29raW5nLXRva2VuLTAx"
+    }
+  ],
+  "baggage_prices": {
+    "together": [
+      "1 free carry-on",
+      "2 free checked bags"
+    ]
+  },
+  "booking_options": [
+    {
+      "together": {
+        "book_with": "EgyptAir",
+        "airline": true,
+        "airline_logos": [
+          "https://www.gstatic.com/flights/airline_logos/70px/MS.png"
+        ],
+        "marketed_as": [
+          "MS 986",
+          "MS 747"
+        ],
+        "price": 3819,
+        "baggage_prices": [
+          "1 free carry-on",
+          "2 free checked bags"
+        ],
+        "booking_request": {
+          "url": "https://example.invalid/travel/clk/f",
+          "post_data": "u=mock-booking-request-01"
+        }
+      }
+    },
+    {
+      "together": {
+        "book_with": "AranGrant",
+        "airline_logos": [
+          "https://www.gstatic.com/flights/partner_logos/70px/ARANGRANT.png"
+        ],
+        "marketed_as": [
+          "MS 986",
+          "MS 747"
+        ],
+        "price": 3532,
+        "baggage_prices": [
+          "1 free carry-on",
+          "2 free checked bags"
+        ],
+        "booking_request": {
+          "url": "https://example.invalid/travel/clk/f",
+          "post_data": "u=mock-booking-request-02"
+        }
+      }
+    },
+    {
+      "together": {
+        "book_with": "FlightHub",
+        "airline_logos": [
+          "https://www.gstatic.com/flights/partner_logos/70px/FLIGHTHUB.png"
+        ],
+        "marketed_as": [
+          "MS 986",
+          "MS 747"
+        ],
+        "price": 3627,
+        "baggage_prices": [
+          "1 free carry-on",
+          "2 free checked bags"
+        ],
+        "booking_request": {
+          "url": "https://example.invalid/travel/clk/f",
+          "post_data": "u=mock-booking-request-03"
+        }
+      }
+    },
+    {
+      "together": {
+        "book_with": "Ovago",
+        "airline_logos": [
+          "https://www.gstatic.com/flights/partner_logos/70px/OVAGO.png"
+        ],
+        "marketed_as": [
+          "MS 986",
+          "MS 747"
+        ],
+        "price": 3536,
+        "baggage_prices": [
+          "1 free carry-on",
+          "2 free checked bags"
+        ],
+        "booking_request": {
+          "url": "https://example.invalid/travel/clk/f",
+          "post_data": "u=mock-booking-request-04"
+        }
+      }
+    },
+    {
+      "together": {
+        "book_with": "business-class.com",
+        "airline_logos": [
+          "https://www.gstatic.com/flights/partner_logos/70px/BUSINESSCLASS.png"
+        ],
+        "marketed_as": [
+          "MS 986",
+          "MS 747"
+        ],
+        "price": 3742,
+        "baggage_prices": [
+          "1 free carry-on",
+          "2 free checked bags"
+        ],
+        "booking_request": {
+          "url": "https://example.invalid/travel/clk/f",
+          "post_data": "u=mock-booking-request-05"
+        }
+      }
+    },
+    {
+      "together": {
+        "book_with": "Justfly.com",
+        "airline_logos": [
+          "https://www.gstatic.com/flights/partner_logos/70px/JUSTFLY.png"
+        ],
+        "marketed_as": [
+          "MS 986",
+          "MS 747"
+        ],
+        "price": 3627,
+        "baggage_prices": [
+          "1 free carry-on",
+          "2 free checked bags"
+        ],
+        "booking_request": {
+          "url": "https://example.invalid/travel/clk/f",
+          "post_data": "u=mock-booking-request-06"
+        }
+      }
+    },
+    {
+      "together": {
+        "book_with": "Gotogate",
+        "airline_logos": [
+          "https://www.gstatic.com/flights/partner_logos/70px/ETRAVELI_Gotogate.png"
+        ],
+        "marketed_as": [
+          "MS 986",
+          "MS 747"
+        ],
+        "price": 3809,
+        "baggage_prices": [
+          "1 free carry-on",
+          "2 free checked bags"
+        ],
+        "booking_request": {
+          "url": "https://example.invalid/travel/clk/f",
+          "post_data": "u=mock-booking-request-07"
+        }
+      }
+    },
+    {
+      "together": {
+        "book_with": "CheapOair",
+        "airline_logos": [
+          "https://www.gstatic.com/flights/partner_logos/70px/CHEAPOAIR.png"
+        ],
+        "marketed_as": [
+          "MS 986",
+          "MS 747"
+        ],
+        "price": 3818,
+        "baggage_prices": [
+          "1 free carry-on",
+          "2 free checked bags"
+        ],
+        "booking_request": {
+          "url": "https://example.invalid/travel/clk/f",
+          "post_data": "u=mock-booking-request-08"
+        }
+      }
+    },
+    {
+      "together": {
+        "book_with": "Flightnetwork",
+        "airline_logos": [
+          "https://www.gstatic.com/flights/partner_logos/70px/ETRAVELI_Flightnetwork.png"
+        ],
+        "marketed_as": [
+          "MS 986",
+          "MS 747"
+        ],
+        "price": 3809,
+        "baggage_prices": [
+          "1 free carry-on",
+          "2 free checked bags"
+        ],
+        "booking_request": {
+          "url": "https://example.invalid/travel/clk/f",
+          "post_data": "u=mock-booking-request-09"
+        }
+      }
+    },
+    {
+      "together": {
+        "book_with": "OneTravel",
+        "airline_logos": [
+          "https://www.gstatic.com/flights/partner_logos/70px/ONETRAVEL.png"
+        ],
+        "marketed_as": [
+          "MS 986",
+          "MS 747"
+        ],
+        "price": 3818,
+        "baggage_prices": [
+          "1 free carry-on",
+          "2 free checked bags"
+        ],
+        "booking_request": {
+          "url": "https://example.invalid/travel/clk/f",
+          "post_data": "u=mock-booking-request-10"
+        }
+      }
+    },
+    {
+      "together": {
+        "book_with": "Oojo x Dreampass",
+        "airline_logos": [
+          "https://www.gstatic.com/flights/partner_logos/70px/OOJO.png"
+        ],
+        "marketed_as": [
+          "MS 986",
+          "MS 747"
+        ],
+        "price": 3818,
+        "baggage_prices": [
+          "1 free carry-on",
+          "2 free checked bags"
+        ],
+        "booking_request": {
+          "url": "https://example.invalid/travel/clk/f",
+          "post_data": "u=mock-booking-request-11"
+        }
+      }
+    }
+  ],
+  "price_insights": {
+    "lowest_price": 3532,
+    "price_level": "high",
+    "typical_price_range": [
+      1450,
+      2050
+    ]
+  }
+}

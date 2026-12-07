@@ -1,4 +1,4 @@
-"""Client for creating enrichments through Django's internal API."""
+"""Client for managing enrichments through Django's internal API."""
 
 import os
 from typing import Any
@@ -81,4 +81,37 @@ class DjangoClient:
             or payload.get("status") != "pending"
         ):
             raise DjangoResponseError("Django returned an invalid creation response")
+        return payload
+
+    def update_enrichment(
+        self, enrichment_id: str, update: dict[str, Any]
+    ) -> dict[str, Any]:
+        try:
+            response = httpx.patch(
+                f"{self._base_url.rstrip('/')}/api/v1/internal/enrichments/{enrichment_id}/",
+                json=update,
+                headers={"Authorization": f"Bearer {self._token}"},
+                timeout=self.TIMEOUT_SECONDS,
+            )
+        except httpx.RequestError:
+            raise DjangoNetworkError(
+                "Django request failed; update outcome may be unknown"
+            ) from None
+
+        if response.status_code != 200:
+            raise DjangoHTTPError(
+                "Django enrichment update failed", status_code=response.status_code
+            )
+        try:
+            payload = response.json()
+        except ValueError:
+            raise DjangoResponseError(
+                "Django returned an invalid update response"
+            ) from None
+        if (
+            not isinstance(payload, dict)
+            or payload.get("id") != enrichment_id
+            or payload.get("status") != update["status"]
+        ):
+            raise DjangoResponseError("Django returned an invalid update response")
         return payload

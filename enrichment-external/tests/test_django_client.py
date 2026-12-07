@@ -103,3 +103,67 @@ def test_unexpected_responses_fail(monkeypatch, response):
 def test_missing_configuration_fails(base_url, token):
     with pytest.raises(DjangoConfigurationError):
         DjangoClient(base_url, token)
+
+
+def test_update_enrichment_patches_identifier_and_payload(monkeypatch):
+    calls = []
+    update = {"status": "processing", "attempt_count": 1, "result": None, "error": None}
+    result = {"id": "enrichment-id", "status": "processing"}
+
+    def patch(url, *, json, headers, timeout):
+        calls.append((url, json, headers, timeout))
+        return httpx.Response(200, json=result)
+
+    monkeypatch.setattr(httpx, "patch", patch)
+    response = DjangoClient("http://django/", "token").update_enrichment(
+        "enrichment-id", update
+    )
+
+    assert response == result
+    assert calls == [
+        (
+            "http://django/api/v1/internal/enrichments/enrichment-id/",
+            update,
+            {"Authorization": "Bearer token"},
+            DjangoClient.TIMEOUT_SECONDS,
+        )
+    ]
+
+
+@pytest.mark.parametrize("response", [httpx.Response(409), httpx.Response(503)])
+def test_update_http_errors_are_safe(monkeypatch, response):
+    monkeypatch.setattr(httpx, "patch", lambda *args, **kwargs: response)
+    with pytest.raises(DjangoHTTPError) as exc:
+        DjangoClient("http://django", "secret").update_enrichment(
+            "id", {"status": "processing"}
+        )
+    assert exc.value.status_code == response.status_code
+    assert "secret" not in str(exc.value)
+
+
+@pytest.mark.parametrize(
+    "response",
+    [
+        httpx.Response(200, text="invalid"),
+        httpx.Response(200, json={"id": "wrong", "status": "processing"}),
+        httpx.Response(200, json={"id": "id", "status": "pending"}),
+    ],
+)
+def test_update_rejects_invalid_responses(monkeypatch, response):
+    monkeypatch.setattr(httpx, "patch", lambda *args, **kwargs: response)
+    with pytest.raises(DjangoResponseError):
+        DjangoClient("http://django", "secret").update_enrichment(
+            "id", {"status": "processing"}
+        )
+
+
+def test_update_network_error_is_safe(monkeypatch):
+    def patch(*args, **kwargs):
+        raise httpx.ConnectError("secret")
+
+    monkeypatch.setattr(httpx, "patch", patch)
+    with pytest.raises(DjangoNetworkError) as exc:
+        DjangoClient("http://django", "secret").update_enrichment(
+            "id", {"status": "processing"}
+        )
+    assert "secret" not in str(exc.value)

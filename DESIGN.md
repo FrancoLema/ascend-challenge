@@ -47,7 +47,23 @@ A successful database write and broker publication cannot be atomic in this desi
 
 ## Pricing and matching
 
-Use SerpAPI Google Flights for a one-way search for one adult, with origin, destination, local departure date, requested cabin, configured currency (USD by default), and `no_cache=true`. Search both `best_flights` and `other_flights`. Match the same number and order of legs, each leg's origin, destination, local departure and arrival time to the minute, flight number after case/whitespace normalization, and cabin. Do not infer an offset for schedule comparison. Select the lowest available price in the requested currency among matching results. A successful search with no matching priced itinerary ends as `not_found`; malformed provider data that prevents determining the result is a failure rather than evidence of no match. Strict matching can miss equivalent flights, including codeshares or schedule changes, and results may not contain every available fare. The selected price is a retail observation for one adult, not a booking guarantee.
+Use SerpAPI Google Flights to retrieve booking options directly for the requested itinerary through `selected_flights_json`, using a one-way search for one adult, the requested cabin, configured currency (USD by default), and `no_cache=true`.
+
+Validate the returned itinerary against the requested flight using `selected_flights`. Matching requires:
+
+- The same number and order of legs.
+- The same origin and destination airports for each leg.
+- The same flight numbers after case and whitespace normalization.
+- The same cabin after normalization.
+- A maximum schedule difference of 60 minutes for each leg's departure and arrival timestamps, allowing both earlier and later scheduled times.
+
+For connecting flights, enforce a connection time between 30 and 180 minutes inclusive between the arrival of each leg and the departure of the following leg. The connection time must be calculated using the full local timestamps returned by the provider.
+
+Select the lowest valid positive price from `booking_options[].together.price`. Validate the currency against `search_parameters.currency`.
+
+An explicit provider confirmation that the requested itinerary is unavailable ends as `not_found`. Malformed, incomplete, ambiguous, or inconsistent provider responses that prevent validating the itinerary or determining its price are treated as failures rather than evidence of unavailability.
+
+Schedule tolerances and minimum connection times are simplified domain rules for this implementation. They do not guarantee actual connection feasibility. The selected price is a retail observation for one adult, not a booking guarantee.
 
 Use a finite HTTP timeout. Retry connection errors, timeouts, HTTP 5xx and 429 with bounded exponential backoff and jitter; honor a valid `Retry-After` when present, within a configured cap. After three total attempts, record `failed`. Treat exhausted search quota as a failure without repeated retries when the provider clearly identifies it; other 4xx and authentication/configuration errors fail immediately. A provider error in a successful HTTP response is interpreted using its documented search status and error fields, not treated automatically as a successful empty search. The worker must not log credentials or raw secrets.
 

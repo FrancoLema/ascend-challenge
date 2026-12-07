@@ -23,6 +23,8 @@ Transient errors, rate limiting, retry bounds, and failure classifications follo
 
 ## Acceptance criteria
 
+Connection times calculated from consecutive provider segments must be between 30 and 180 minutes inclusive, using their full local timestamps.
+
 - Submission returns an execution ID that remains queryable as work progresses and after it finishes.
 - A matching priced multi-leg result produces `completed`; a successful search without a priced match produces `not_found`.
 - Differences in flight number spacing do not prevent a match; a different leg, time, airport, or cabin does. Multiple priced matches select the lowest price.
